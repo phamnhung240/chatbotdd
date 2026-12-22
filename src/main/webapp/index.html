@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trợ lý dinh dưỡng</title>
+  <style>
+    :root { --green: #16a34a; --green-dark: #15803d; --bg: #f1f6f2; --ink: #1c4430; --head: #2e9a5a; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: #1f2937;
+           font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    button, input, select { font-family: inherit; }
+    .hidden { display: none !important; }
+
+    /* ================= Đăng nhập ================= */
+    .auth { min-height: 100vh; display: flex; align-items: center; justify-content: center;
+            padding: 20px; background: linear-gradient(135deg, #e4f4ea, #f8f4e8); }
+    .auth-card { width: 100%; max-width: 380px; background: #fff; border-radius: 20px;
+                 padding: 28px 26px; box-shadow: 0 8px 30px rgba(0,0,0,.08); text-align: center; }
+    .auth-logo { font-size: 44px; }
+    .auth-card h1 { margin: 6px 0 4px; font-size: 22px; }
+    .auth-card .sub { margin: 0 0 18px; font-size: 13px; color: #6b7280; }
+    .tabs { display: flex; background: #f3f4f6; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+    .tab { flex: 1; border: none; background: transparent; padding: 9px; border-radius: 9px;
+           font-size: 14px; cursor: pointer; color: #6b7280; }
+    .tab.active { background: #fff; color: var(--green-dark); font-weight: 600;
+                  box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .auth-card input { width: 100%; padding: 12px 14px; margin-bottom: 10px; border: 1px solid #d1d5db;
+                       border-radius: 12px; font-size: 15px; outline: none; }
+    .auth-card input:focus { border-color: var(--green); }
+    .err { min-height: 18px; margin-bottom: 8px; font-size: 13px; color: #dc2626; text-align: left; }
+    .primary { width: 100%; padding: 12px; border: none; border-radius: 12px; background: var(--green);
+               color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .primary:hover { background: var(--green-dark); }
+    .primary:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    /* ================= Chat ================= */
+    .layout { display: flex; height: 100vh; }
+    .sidebar { width: 270px; flex-shrink: 0; background: #fff; border-right: 1px solid #e5e7eb;
+               display: flex; flex-direction: column; padding: 14px 12px; }
+    #newBtn { width: 100%; padding: 11px; border: 1px dashed #86efac; background: #f0fdf4;
+              color: var(--green-dark); border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    #newBtn:hover { background: #dcfce7; }
+    .sb-title { font-size: 12px; font-weight: 600; color: #6b7280; margin: 18px 6px 8px;
+                text-transform: uppercase; letter-spacing: .05em; }
+    #convList { flex: 1; overflow-y: auto; }
+    .conv { display: flex; align-items: center; gap: 6px; padding: 9px 10px; margin-bottom: 2px;
+            border-radius: 10px; cursor: pointer; font-size: 14px; color: #374151; }
+    .conv:hover { background: #f3f4f6; }
+    .conv.active { background: #dcfce7; color: #14532d; font-weight: 600; }
+    .conv .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv .del { border: none; background: transparent; color: #9ca3af; font-size: 15px;
+                 cursor: pointer; padding: 0 4px; visibility: hidden; }
+    .conv:hover .del { visibility: visible; }
+    .conv .del:hover { color: #dc2626; }
+    .empty { font-size: 13px; color: #9ca3af; padding: 8px 10px; }
+    .userbox { border-top: 1px solid #e5e7eb; padding-top: 12px; margin-top: 8px; }
+    .uname { font-weight: 600; font-size: 14px; margin: 0 4px 8px; overflow: hidden;
+             text-overflow: ellipsis; white-space: nowrap; }
+    .ubtns { display: flex; gap: 8px; }
+    .ubtns button { flex: 1; padding: 8px; border: 1px solid #d1d5db; background: #fff;
+                    border-radius: 10px; font-size: 13px; cursor: pointer; color: #374151; }
+    .ubtns button:hover { background: #f3f4f6; }
+    .backdrop { display: none; }
+
+    .main { flex: 1; display: flex; justify-content: center; min-width: 0; }
+    .app { width: 100%; max-width: 720px; height: 100vh; padding: 16px; display: flex; flex-direction: column; }
+    header { display: flex; align-items: center; gap: 10px; padding: 4px 4px 12px; }
+    header .logo { font-size: 32px; }
+    header h1 { margin: 0; font-size: 22px; }
+    header p { margin: 2px 0 0; font-size: 13px; color: #6b7280; }
+    #menuBtn { display: none; border: none; background: #fff; border-radius: 10px;
+               font-size: 20px; padding: 6px 10px; cursor: pointer; }
+    .banner { margin: 0 0 10px; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a;
+              color: #92400e; border-radius: 12px; font-size: 13px; display: flex; gap: 10px;
+              align-items: center; justify-content: space-between; }
+    .banner button { border: none; background: #f59e0b; color: #fff; padding: 6px 12px;
+                     border-radius: 8px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+
+    #log { flex: 1; overflow-y: auto; background: #fff; border-radius: 16px; padding: 16px;
+           box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+    .msg { display: flex; margin: 10px 0; }
+    .msg.user { justify-content: flex-end; }
+    .bubble { max-width: 85%; padding: 10px 14px; border-radius: 16px; line-height: 1.6;
+              font-size: 15px; word-wrap: break-word; }
+    .user .bubble { background: var(--green); color: #fff; border-bottom-right-radius: 4px; }
+    .bot .bubble { background: #f3f4f6; border-bottom-left-radius: 4px; }
+    .bubble p { margin: 0 0 8px; }
+    .bubble p:last-child { margin-bottom: 0; }
+    .bubble ul { margin: 4px 0 8px; padding-left: 20px; }
+    .bubble li { margin: 3px 0; }
+    .bubble strong { color: var(--green-dark); }
+    .user .bubble strong { color: #fff; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip { border: 1px solid #bbf7d0; background: #f0fdf4; color: var(--green-dark);
+            padding: 6px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; }
+    .chip:hover { background: #dcfce7; }
+    .typing span { display: inline-block; width: 7px; height: 7px; margin: 0 2px; background: #9ca3af;
+                   border-radius: 50%; animation: blink 1.2s infinite; }
+    .typing span:nth-child(2) { animation-delay: .2s; }
+    .typing span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+
+    #row { display: flex; gap: 8px; margin-top: 12px; }
+    #msg { flex: 1; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 12px;
+           font-size: 15px; outline: none; }
+    #msg:focus { border-color: var(--green); }
+    #btn { padding: 0 20px; border: none; border-radius: 12px; background: var(--green);
+           color: #fff; font-size: 15px; cursor: pointer; }
+    #btn:hover { background: var(--green-dark); }
+    #btn:disabled { background: #9ca3af; cursor: not-allowed; }
+    #newChat { padding: 0 16px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff;
+               color: #374151; font-size: 15px; cursor: pointer; }
+    #newChat:hover { background: #f3f4f6; }
+
+    /* ================= Hồ sơ người dùng (theo slide) ================= */
+    .pf { display: flex; min-height: 100vh; }
+    .pf-left { width: 34%; max-width: 380px; background: #e4f4ea; padding: 40px 32px;
+               display: flex; flex-direction: column; gap: 10px; }
+    .pf-kicker { font-size: 13px; letter-spacing: .06em; color: var(--ink); }
+    .pf-left h2 { margin: 0; font-size: 30px; color: var(--ink); }
+    .pf-icon { font-size: 22px; margin-top: 4px; }
+    .pf-sum { margin-top: 10px; font-size: 14px; line-height: 1.7; color: var(--ink);
+              background: rgba(255,255,255,.65); border-radius: 12px; padding: 12px 14px; }
+    .ghost { margin-top: auto; align-self: flex-start; border: 1px solid #9bd3b0; background: #fff;
+             color: var(--ink); padding: 9px 14px; border-radius: 10px; cursor: pointer; font-size: 14px; }
+    .pf-right { flex: 1; background: #f8f4e8; padding: 28px 32px; overflow-y: auto; max-height: 100vh; }
+    .card { background: #fff; border-radius: 6px; padding: 16px 18px; margin-bottom: 14px; }
+    .card h3 { margin: 0 0 10px; font-size: 16px; color: var(--head); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+    .card label { display: block; font-size: 13px; color: #4b5563; margin-bottom: 8px; }
+    .card input, .card select { width: 100%; margin-top: 4px; padding: 9px 11px; border: 1px solid #d1d5db;
+                                border-radius: 8px; font-size: 14px; outline: none; background: #fff; }
+    .card input:focus, .card select:focus { border-color: var(--head); }
+    .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .seg label { margin: 0; }
+    .seg input { position: absolute; opacity: 0; width: 0; height: 0; margin: 0; padding: 0; border: none; }
+    .seg span { display: block; padding: 10px 8px; border: 1px solid #d1d5db; border-radius: 10px;
+                text-align: center; font-size: 14px; font-weight: 600; cursor: pointer; color: #374151; }
+    .seg small { display: block; font-weight: 400; font-size: 11px; color: #6b7280; margin-top: 2px; }
+    .seg input:checked + span { border-color: var(--head); background: #e8f6ee; color: var(--ink); }
+    .note { font-size: 12px; color: #6b7280; margin: 4px 0 0; }
+    .actions { display: flex; align-items: center; gap: 14px; margin-bottom: 30px; }
+    .save { width: auto; padding: 12px 28px; }
+    #pfMsg { font-size: 14px; color: var(--green-dark); }
+    #pfMsg.bad { color: #dc2626; }
+    .metric { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; }
+    .big { font-size: 32px; font-weight: 700; color: var(--ink); }
+    .unit { font-size: 14px; color: #6b7280; }
+    .badge { color: #fff; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+    .scale { position: relative; height: 10px; border-radius: 6px; margin: 12px 0 8px;
+             background: linear-gradient(to right, #60a5fa 0 17.5%, #22c55e 17.5% 40%, #f59e0b 40% 50%, #ef4444 50% 100%); }
+    .mark { position: absolute; top: -4px; width: 4px; height: 18px; border-radius: 2px;
+            background: #111827; transform: translateX(-50%); }
+    .card p { margin: 6px 0; font-size: 14px; line-height: 1.6; color: #374151; }
+    .card p.note { font-size: 12px; color: #6b7280; }
+    .link { border: none; background: none; color: var(--head); cursor: pointer;
+            font-size: 14px; text-decoration: underline; padding: 0; }
+    .pf-btns { margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+    .pf-btns .ghost { margin-top: 0; }
+    .ubtns button { padding: 8px 4px; font-size: 12.5px; white-space: nowrap; }
+    @media (max-width: 820px) { .pf-btns { margin-top: 10px; } }
+        .ubtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .gopt { cursor: pointer; border: 2px solid transparent; }
+    .gopt:hover { border-color: #bfe5cd; }
+    .gopt.sel { border-color: var(--head); background: #f2fbf5; }
+    .inl { display: flex; gap: 8px; align-items: flex-end; }
+    .inl input { flex: 1; min-width: 0; }
+    .inl select { width: 110px; }
+    .card .actions { margin: 12px 0 0; flex-wrap: wrap; }
+    .card h4 { margin: 18px 0 6px; font-size: 14px; color: var(--ink); }
+    .alert { margin: 10px 0; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a;
+             color: #92400e; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+    .okbox { margin: 10px 0; padding: 10px 14px; background: #ecfdf5; border: 1px solid #a7f3d0;
+             color: #065f46; border-radius: 10px; font-size: 14px; }
+    .pbar { height: 10px; background: #e5e7eb; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+    .pbar span { display: block; height: 100%; background: var(--head); }
+    .macrobar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 8px 0; }
+    .macrobar span { display: block; height: 100%; }
+    .macros { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: #374151; }
+    .macros i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
+    .tablewrap { overflow-x: auto; }
+    .mt { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .mt th, .mt td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eef0f2; }
+    .mt th { color: #6b7280; font-weight: 600; font-size: 13px; }
+    .mt tr.now td { background: #f2fbf5; font-weight: 600; }
+    #gSaveMsg { font-size: 14px; color: var(--green-dark); }
+    #gSaveMsg.bad { color: #dc2626; }
+     .bubble ul + p { margin-top: 14px; }
+         .ubtns button:last-child { grid-column: 1 / -1; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 10px 0; }
+    .stat { background: #f6faf7; border-radius: 10px; padding: 10px 12px; }
+    .stat span { display: block; font-size: 12px; color: #6b7280; }
+    .stat b { font-size: 16px; color: var(--ink); }
+    .mrow { display: grid; grid-template-columns: 70px 1fr 120px; gap: 10px; align-items: center; margin: 6px 0; font-size: 14px; }
+    .mrow .pbar { margin: 0; }
+    .mrow b { text-align: right; font-weight: 600; }
+    .wbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .wbtns button { border: 1px solid #bfe5cd; background: #f2fbf5; color: var(--ink); padding: 8px 12px;
+                    border-radius: 10px; cursor: pointer; font-size: 13px; }
+    .wbtns button:hover { background: #dcfce7; }
+    .mealhead { display: flex; justify-content: space-between; margin: 12px 0 4px; font-size: 14px; color: var(--ink); }
+    .entry { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid #f1f3f5; font-size: 14px; }
+    .entry .en { flex: 1; }
+    .entry small { color: #6b7280; }
+    .entry .del { border: none; background: none; color: #9ca3af; cursor: pointer; font-size: 14px; }
+    .entry .del:hover { color: #dc2626; }
+    .addrow { display: grid; grid-template-columns: 110px 1.4fr 80px 1.2fr auto; gap: 8px; margin-top: 14px; align-items: end; }
+    .addrow input, .addrow select { margin-top: 0; }
+    .card p.note.bad { color: #dc2626; }
+    .chart { width: 100%; height: auto; display: block; }
+    .aibox { margin-top: 12px; background: #f3f4f6; border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.7; }
+    .aibox ul { margin: 4px 0 8px; padding-left: 20px; }
+    .aibox strong { color: var(--green-dark); }
+    @media (max-width: 820px) {
+      .addrow { grid-template-columns: 1fr 1fr; }
+      .mrow { grid-template-columns: 56px 1fr 100px; }
+    }
+        #camBtn { padding: 0 14px; border: 1px solid #d1d5db; border-radius: 12px; background: #fff;
+              font-size: 18px; cursor: pointer; }
+    #camBtn:hover { background: #f3f4f6; }
+    #camBtn:disabled { opacity: .5; cursor: not-allowed; }
+    .bubble.wide { max-width: 100%; width: 100%; }
+    .bubble img.photo { display: block; max-width: 220px; max-height: 220px; border-radius: 12px; }
+    .vitem { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+    .vtop { display: flex; align-items: center; gap: 8px; }
+    .vtop input[type=checkbox] { width: 18px; height: 18px; flex: none; }
+    .vname { flex: 1; min-width: 0; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 8px;
+             font-size: 14px; font-weight: 600; }
+    .vportion { font-size: 12px; color: #6b7280; white-space: nowrap; }
+    .vnums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .vnums label { font-size: 12px; color: #6b7280; }
+    .vnums input { width: 100%; padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; }
+    .vmeta { margin-top: 6px; font-size: 12px; color: #6b7280; }
+    .vwarn { margin-top: 6px; font-size: 13px; color: #b45309; background: #fffbeb; border-radius: 8px; padding: 6px 8px; }
+    .vdb { margin-top: 6px; font-size: 12px; color: var(--ink); }
+    .vdb button { border: none; background: none; color: var(--head); cursor: pointer;
+                  text-decoration: underline; font-size: 12px; }
+    .vfoot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+    .vfoot select { padding: 7px 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; }
+    .vfoot .vsave { border: none; background: var(--green); color: #fff; padding: 8px 14px;
+                    border-radius: 10px; cursor: pointer; font-size: 13px; }
+    .vfoot .vsave:disabled { background: #9ca3af; cursor: not-allowed; }
+    .vtotal { font-size: 14px; }
+    @media (max-width: 480px) { .vnums { grid-template-columns: 1fr 1fr; } }
+        .valt { margin-top: 6px; font-size: 12px; color: #6b7280; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .valt button { border: 1px solid #bfe5cd; background: #f2fbf5; color: var(--ink); padding: 3px 10px;
+                   border-radius: 999px; cursor: pointer; font-size: 12px; }
+    .valt button:hover { background: #dcfce7; }
+    .vchg { margin-top: 6px; display: flex; gap: 6px; align-items: center; font-size: 12px; color: #6b7280; }
+    .vchg input { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 13px; }
+    @media (hover: none) { .conv .del { visibility: visible; } }
+    @media (max-width: 820px) {
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 20; transform: translateX(-100%);
+                 transition: transform .2s; box-shadow: 4px 0 16px rgba(0,0,0,.15); }
+      .sidebar.open { transform: none; }
+      .backdrop.show { display: block; position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.3); }
+      #menuBtn { display: inline-block; }
+      .pf { flex-direction: column; }
+      .pf-left { width: 100%; max-width: none; padding: 22px; }
+      .ghost { margin-top: 10px; }
+      .pf-right { max-height: none; padding: 16px; }
+      .seg { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== MÀN HÌNH ĐĂNG NHẬP ===== -->
+  <div id="authView" class="auth hidden">
+    <div class="auth-card">
+      <div class="auth-logo">🥗</div>
+      <h1>Trợ lý dinh dưỡng</h1>
+      <p class="sub">Đăng nhập để lưu hồ sơ và lịch sử trò chuyện</p>
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" onclick="setTab('login')">Đăng nhập</button>
+        <button id="tabReg" class="tab" onclick="setTab('register')">Tạo tài khoản</button>
+      </div>
+      <input id="aUser" placeholder="Tên đăng nhập" autocomplete="username">
+      <input id="aPass" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" autocomplete="current-password">
+      <input id="aPass2" type="password" placeholder="Nhập lại mật khẩu" class="hidden" autocomplete="new-password">
+      <div id="aErr" class="err"></div>
+      <button id="aBtn" class="primary" onclick="submitAuth()">Đăng nhập</button>
+    </div>
+  </div>
+
+  <!-- ===== MÀN HÌNH CHAT ===== -->
+  <div id="chatView" class="layout hidden">
+    <aside class="sidebar" id="sidebar">
+      <button id="newBtn" onclick="newChat()">＋ Cuộc trò chuyện mới</button>
+      <div class="sb-title">Lịch sử</div>
+      <div id="convList"></div>
+      <div class="userbox">
+        <div class="uname" id="uname"></div>
+        <div class="ubtns">
+          <button onclick="showProfile()">👤 Hồ sơ</button>
+          <button onclick="showMetrics()">📊 Chỉ số</button>
+          <button onclick="showGoal()">🎯 Mục tiêu</button>
+          <button onclick="showReport()">📈 Báo cáo</button>
+          <button onclick="logout()">Đăng xuất</button>
+        </div>
+      </div>
+    </aside>
+    <div class="backdrop" id="backdrop" onclick="toggleMenu()"></div>
+
+    <div class="main">
+      <div class="app">
+        <header>
+          <button id="menuBtn" onclick="toggleMenu()">☰</button>
+          <div class="logo">🥗</div>
+          <div>
+            <h1>Trợ lý dinh dưỡng</h1>
+            <p>Tính calo bữa ăn và gợi ý món phù hợp</p>
+          </div>
+        </header>
+        <div id="pfBanner" class="banner hidden">
+          <span>Điền hồ sơ để mình tư vấn đúng với cơ thể và sở thích của bạn.</span>
+          <button onclick="showProfile()">Điền ngay</button>
+        </div>
+        <div id="log"></div>
+        <div id="row">
+          <input id="msg" placeholder="Ví dụ: Bữa trưa mình ăn phở bò, tính calo giúp mình" autocomplete="off">
+          <button id="camBtn" title="Gửi ảnh món ăn để nhận diện" onclick="$('imgFile').click()">📷</button>
+          <input id="imgFile" type="file" accept="image/*" hidden onchange="onPickImage(this)">
+          <button id="btn" onclick="send()">Gửi</button>
+          <button id="newChat" onclick="newChat()">Mới</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MÀN HÌNH HỒ SƠ NGƯỜI DÙNG ===== -->
+  <div id="profileView" class="pf hidden">
+    <aside class="pf-left">
+      <div class="pf-kicker">CHỨC NĂNG 1</div>
+      <h2>Hồ sơ người dùng</h2>
+      <div class="pf-icon">👤</div>
+      <div id="pfSummary" class="pf-sum"></div>
+      <button class="ghost" onclick="showChat()">← Quay lại trò chuyện</button>
+    </aside>
+
+    <section class="pf-right">
+      <div class="card">
+        <h3>Thông tin cơ bản</h3>
+        <div class="grid2">
+          <label>Tuổi<input id="pAge" type="number" min="10" max="100" placeholder="Ví dụ: 21"></label>
+          <label>Giới tính
+            <select id="pGender">
+              <option value="">Chọn</option>
+              <option value="nam">Nam</option>
+              <option value="nu">Nữ</option>
+              <option value="khac">Khác</option>
+            </select>
+          </label>
+          <label>Chiều cao (cm)<input id="pHeight" type="number" min="100" max="250" placeholder="Ví dụ: 165"></label>
+          <label>Cân nặng (kg)<input id="pWeight" type="number" min="20" max="300" step="0.1" placeholder="Ví dụ: 55"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Mức độ vận động</h3>
+        <div class="seg">
+          <label><input type="radio" name="act" value="it"><span>Ít<small>Ngồi nhiều, ít tập</small></span></label>
+          <label><input type="radio" name="act" value="vua"><span>Vừa<small>Tập 3-5 buổi/tuần</small></span></label>
+          <label><input type="radio" name="act" value="nhieu"><span>Nhiều<small>Tập hầu hết các ngày</small></span></label>
+          <label><input type="radio" name="act" value="vdv"><span>Vận động viên<small>Tập luyện nặng</small></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Sở thích ăn uống</h3>
+        <label>Món thích<input id="pLikes" placeholder="Ví dụ: phở, cơm gà, trái cây"></label>
+        <label>Món không ăn<input id="pDislikes" placeholder="Ví dụ: nội tạng, đồ quá cay"></label>
+        <label>Ngân sách mỗi bữa<input id="pBudget" placeholder="Ví dụ: 50.000 đ"></label>
+      </div>
+
+      <div class="card">
+        <h3>Sức khỏe và dị ứng</h3>
+        <label>Bệnh nền<input id="pConditions" placeholder="Ví dụ: tiểu đường, huyết áp cao (để trống nếu không có)"></label>
+        <label>Thực phẩm dị ứng<input id="pAllergies" placeholder="Ví dụ: tôm, đậu phộng, sữa"></label>
+        <label>Chế độ đặc biệt
+          <input id="pDiet" list="dietList" placeholder="Ví dụ: ăn chay, keto, giảm muối">
+          <datalist id="dietList">
+            <option value="Ăn chay"><option value="Eat clean"><option value="Keto">
+            <option value="Low-carb"><option value="Giảm muối"><option value="Giảm đường">
+          </datalist>
+        </label>
+        <p class="note">Thông tin chỉ dùng để gợi ý món ăn, không thay thế tư vấn của bác sĩ hay chuyên gia dinh dưỡng.</p>
+      </div>
+
+      <div class="actions">
+        <button class="primary save" onclick="saveProfile()">Lưu hồ sơ</button>
+        <span id="pfMsg"></span>
+        <button class="link" onclick="showMetrics()">Xem chỉ số cơ thể →</button>
+      </div>
+    </section>
+  </div>
+  <!-- ===== MÀN HÌNH TÍNH CHỈ SỐ CƠ THỂ ===== -->
+  <div id="metricsView" class="pf hidden">
+    <aside class="pf-left">
+      <div class="pf-kicker">CHỨC NĂNG 2</div>
+      <h2>Tính chỉ số cơ thể</h2>
+      <div class="pf-icon">📊</div>
+      <div id="mInfo" class="pf-sum"></div>
+      <div class="pf-btns">
+        <button class="ghost" onclick="showProfile()">✎ Chỉnh sửa hồ sơ</button>
+        <button class="ghost" onclick="showGoal()">🎯 Thiết lập mục tiêu</button>
+        <button class="ghost" onclick="showChat()">← Quay lại trò chuyện</button>
+      </div>
+    </aside>
+    <section class="pf-right" id="mBody"></section>
+  </div>
+    <!-- ===== MÀN HÌNH THIẾT LẬP MỤC TIÊU ===== -->
+  <div id="goalView" class="pf hidden">
+    <aside class="pf-left">
+      <div class="pf-kicker">CHỨC NĂNG 3</div>
+      <h2>Thiết lập mục tiêu</h2>
+      <div class="pf-icon">🎯</div>
+      <div id="gInfo" class="pf-sum"></div>
+      <div class="pf-btns">
+        <button class="ghost" onclick="showMetrics()">📊 Xem chỉ số cơ thể</button>
+        <button class="ghost" onclick="showProfile()">✎ Chỉnh sửa hồ sơ</button>
+        <button class="ghost" onclick="showChat()">← Quay lại trò chuyện</button>
+      </div>
+    </aside>
+
+    <section class="pf-right">
+      <div class="card gopt" data-type="giam" onclick="pickGoal('giam')">
+        <h3>Giảm cân</h3>
+        <p>Tính calo mục tiêu và tốc độ giảm an toàn.</p>
+      </div>
+      <div class="card gopt" data-type="tang" onclick="pickGoal('tang')">
+        <h3>Tăng cân và tăng cơ</h3>
+        <p>Tăng calo, phân bổ đạm, carb, chất béo.</p>
+      </div>
+      <div class="card gopt" data-type="duytri" onclick="pickGoal('duytri')">
+        <h3>Duy trì sức khỏe</h3>
+        <p>Cân bằng dinh dưỡng, theo dõi định kỳ.</p>
+      </div>
+
+      <div class="card">
+        <h3>Mục tiêu theo thời gian</h3>
+        <p>Đặt mốc tuần hoặc tháng, điều chỉnh khi cần.</p>
+        <div class="grid2">
+          <label id="gTargetWrap">Cân nặng mục tiêu (kg)
+            <input id="gTarget" type="number" min="20" max="300" step="0.1" placeholder="Ví dụ: 62">
+          </label>
+          <div class="fld">
+            <label for="gValue">Thời gian thực hiện</label>
+            <div class="inl">
+              <input id="gValue" type="number" min="1" step="1" placeholder="Ví dụ: 12">
+              <select id="gUnit" aria-label="Đơn vị thời gian">
+                <option value="tuan">tuần</option>
+                <option value="thang">tháng</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <p class="note">1 tháng tính là 4 tuần.</p>
+        <div class="actions">
+          <button class="primary save" onclick="saveGoal()">Tính kế hoạch</button>
+          <button class="link" onclick="clearGoal()">Xóa mục tiêu</button>
+          <span id="gSaveMsg"></span>
+        </div>
+      </div>
+
+      <div id="gPlan"></div>
+    </section>
+  </div>
+      <!-- ===== MÀN HÌNH BÁO CÁO VÀ THỐNG KÊ ===== -->
+  <div id="reportView" class="pf hidden">
+    <aside class="pf-left">
+      <div class="pf-kicker">CHỨC NĂNG 13</div>
+      <h2>Báo cáo và thống kê</h2>
+      <div class="pf-icon">📊</div>
+      <div id="rInfo" class="pf-sum"></div>
+      <div class="pf-btns">
+        <button class="ghost" onclick="showGoal()">🎯 Thiết lập mục tiêu</button>
+        <button class="ghost" onclick="showChat()">← Quay lại trò chuyện</button>
+      </div>
+    </aside>
+
+    <section class="pf-right">
+      <!-- Thẻ 1: Tổng kết ngày -->
+      <div class="card">
+        <h3>Tổng kết ngày</h3>
+        <p>Calo, macro, nước uống, đánh giá cuối ngày.</p>
+        <label>Ngày <input id="rDate" type="date" onchange="onDateChange()"></label>
+
+        <div id="rDay"></div>
+
+        <h4>Nước uống</h4>
+        <div id="rWater"></div>
+
+        <h4>Cân nặng hôm nay</h4>
+        <div class="inl">
+          <input id="rWeight" type="number" step="0.1" min="20" max="300" placeholder="Ví dụ: 55.5 (kg)">
+          <button class="primary save" onclick="saveDayWeight()">Lưu</button>
+        </div>
+
+        <h4>Các bữa đã ăn</h4>
+        <div id="rMeals"></div>
+        <div class="addrow">
+          <select id="eMeal">
+            <option value="sang">Bữa sáng</option>
+            <option value="trua">Bữa trưa</option>
+            <option value="toi">Bữa tối</option>
+            <option value="phu">Ăn phụ</option>
+          </select>
+          <input id="eName" list="foodList" placeholder="Tên món (chọn từ danh sách hoặc tự nhập)" autocomplete="off">
+          <input id="eServ" type="number" min="0.1" step="0.1" value="1" title="Số khẩu phần">
+          <input id="eKcal" type="number" min="0" placeholder="Calo/1 phần (nếu món chưa có)">
+          <button class="primary save" onclick="addEntry()">Thêm</button>
+        </div>
+        <datalist id="foodList"></datalist>
+        <p id="rAddMsg" class="note"></p>
+
+        <h4>Đánh giá cuối ngày</h4>
+        <div id="rEval"></div>
+      </div>
+
+      <!-- Thẻ 2: Biểu đồ tiến độ -->
+      <div class="card">
+        <h3>Biểu đồ tiến độ</h3>
+        <p>Cân nặng, calo, macro theo tuần và tháng.</p>
+        <div class="tabs" style="max-width:240px">
+          <button id="rgWeek" class="tab active" onclick="setRange('week')">Tuần</button>
+          <button id="rgMonth" class="tab" onclick="setRange('month')">Tháng</button>
+        </div>
+        <div id="rCharts"></div>
+      </div>
+
+      <!-- Thẻ 3: Nhận xét từ AI -->
+      <div class="card">
+        <h3>Nhận xét từ AI</h3>
+        <p>Chỉ ra thói quen tốt và điểm cần cải thiện.</p>
+        <button id="aiBtn" class="primary save" onclick="askAI()">Phân tích tuần này</button>
+        <div id="rAI"></div>
+      </div>
+    </section>
+  </div>
+  <script>    
+    
+    const $ = id => document.getElementById(id);
+    const log = $('log'), msg = $('msg'), btn = $('btn'), convList = $('convList');
+    let me = null;   // tên đăng nhập hiện tại
+    let cid = null;  // mã cuộc trò chuyện đang mở
+
+    // ---------- Chuyển màn hình ----------
+    function show(name) {
+      ['authView', 'chatView', 'profileView', 'metricsView', 'goalView', 'reportView'].forEach(v => $(v).classList.toggle('hidden', v !== name));
+    }
+    function showAuth() { show('authView'); setTab('login'); }
+    function showChat() { show('chatView'); }
+    function showProfile() { closeMenu(); $('pfMsg').textContent = ''; show('profileView'); }
+        // ---------- Chức năng 2: Tính chỉ số cơ thể ----------
+    let lastProfile = null;
+
+    function fmt(n, digits) {
+      return Number(n).toLocaleString('vi-VN', { maximumFractionDigits: digits === undefined ? 0 : digits });
+    }
+    const BMI_COLOR = { 'Gầy': '#3b82f6', 'Bình thường': '#16a34a', 'Thừa cân': '#d97706', 'Béo phì': '#dc2626' };
+    const BMI_NOTE = {
+      'Gầy': 'Bạn đang thấp hơn mức khuyến nghị. Hãy ăn đủ năng lượng và đạm; nếu sụt cân không rõ lý do thì nên đi khám.',
+      'Bình thường': 'Chỉ số nằm trong khoảng khỏe mạnh. Hãy duy trì chế độ ăn và vận động hiện tại.',
+      'Thừa cân': 'Hơi cao hơn mức khuyến nghị. Điều chỉnh khẩu phần và tăng vận động sẽ giúp ích.',
+      'Béo phì': 'Cao hơn mức khuyến nghị. Bạn nên tham khảo bác sĩ hoặc chuyên gia dinh dưỡng để có kế hoạch phù hợp.'
+    };
+
+    function goalText(d, p) {
+      if (p.age < 18) {
+        return '<p class="note">Bạn dưới 18 tuổi, cơ thể đang phát triển nên không đặt mục tiêu tăng hay giảm cân theo công thức này. Hãy hỏi bác sĩ hoặc chuyên gia dinh dưỡng.</p>';
+      }
+      if (d.bmi < 18.5) {
+        return '<p>Gợi ý để tăng cân từ từ: khoảng <b>' + fmt(d.tdee + 300) + ' - ' + fmt(d.tdee + 500) + ' kcal/ngày</b>.</p>';
+      }
+      if (d.bmi >= 23) {
+        const low = Math.round(Math.max(d.tdee - 500, d.bmr, 1200));
+        return '<p>Gợi ý để giảm cân từ từ: khoảng <b>' + fmt(low) + ' kcal/ngày</b> (không thấp hơn BMR và 1.200 kcal).</p>';
+      }
+      return '<p>Để giữ cân nặng hiện tại: ăn khoảng <b>' + fmt(d.tdee) + ' kcal/ngày</b>.</p>';
+    }
+
+    function renderMetrics(d) {
+      const p = d.profile, body = $('mBody'), info = $('mInfo');
+      if (!(p.age > 0 && p.heightCm > 0 && p.weightKg > 0 && p.gender)) {
+        info.textContent = 'Chưa có đủ thông tin cơ bản.';
+        body.innerHTML = '<div class="card"><h3>Chưa đủ dữ liệu</h3>'
+          + '<p>Hãy điền tuổi, giới tính, chiều cao, cân nặng và mức độ vận động trong hồ sơ để tính BMI, BMR và TDEE.</p>'
+          + '<button class="primary save" onclick="showProfile()">Điền hồ sơ</button></div>';
+        return;
+      }
+      const g = { nam: 'nam', nu: 'nữ', khac: 'khác' }[p.gender] || '';
+      info.innerHTML = Number(p.age) + ' tuổi, ' + g + '<br>' + fmt(p.heightCm, 1) + ' cm, ' + fmt(p.weightKg, 1) + ' kg'
+                     + (d.activityLabel ? '<br>Mức vận động: ' + d.activityLabel : '');
+
+      const col = BMI_COLOR[d.bmiCategory] || '#6b7280';
+      const pos = Math.max(0, Math.min(100, (d.bmi - 15) / 20 * 100));
+      let html = '';
+
+      // --- BMI ---
+      html += '<div class="card"><h3>BMI</h3>'
+        + '<div class="metric"><span class="big">' + fmt(d.bmi, 1) + '</span>'
+        + '<span class="badge" style="background:' + col + '">' + d.bmiCategory + '</span></div>'
+        + '<div class="scale"><span class="mark" style="left:' + pos + '%"></span></div>'
+        + '<p class="note">Gầy: dưới 18,5 · Bình thường: 18,5-22,9 · Thừa cân: 23-24,9 · Béo phì: từ 25 (chuẩn châu Á).</p>'
+        + '<p>' + (BMI_NOTE[d.bmiCategory] || '') + '</p>'
+        + '<p>Cân nặng phù hợp với chiều cao ' + fmt(p.heightCm, 1) + ' cm: <b>'
+        + fmt(d.healthyMin, 1) + ' - ' + fmt(d.healthyMax, 1) + ' kg</b>.</p>'
+        + '<p class="note">BMI không phân biệt khối cơ và mỡ nên có thể chưa chính xác với người tập luyện nhiều.</p></div>';
+
+      // --- BMR ---
+      const sign = p.gender === 'nam' ? '+ 5' : p.gender === 'nu' ? '− 161' : '− 78 (trung bình nam/nữ)';
+      html += '<div class="card"><h3>BMR</h3>'
+        + '<div class="metric"><span class="big">' + fmt(d.bmr) + '</span><span class="unit">kcal/ngày</span></div>'
+        + '<p>Năng lượng cơ thể dùng khi nghỉ ngơi hoàn toàn (thở, tuần hoàn, giữ thân nhiệt...).</p>'
+        + '<p class="note">Công thức Mifflin-St Jeor: 10 × cân nặng (kg) + 6,25 × chiều cao (cm) − 5 × tuổi ' + sign + '.</p></div>';
+
+      // --- TDEE ---
+      html += '<div class="card"><h3>TDEE</h3>';
+      if (d.tdee > 0) {
+        html += '<div class="metric"><span class="big">' + fmt(d.tdee) + '</span><span class="unit">kcal/ngày</span></div>'
+          + '<p>Tổng năng lượng bạn tiêu thụ mỗi ngày với mức vận động <b>' + d.activityLabel
+          + '</b> (BMR × ' + fmt(d.activityFactor, 3) + ').</p>'
+          + '<p>Chia 3 bữa chính, mỗi bữa khoảng <b>' + fmt(d.tdee / 3) + ' kcal</b>.</p>'
+          + goalText(d, p);
+      } else {
+        html += '<p>Chọn mức độ vận động trong hồ sơ để tính tổng năng lượng mỗi ngày.</p>'
+          + '<button class="link" onclick="showProfile()">Chọn mức vận động →</button>';
+      }
+      html += '</div>'
+        + '<p class="note">Các chỉ số chỉ mang tính tham khảo, không thay thế tư vấn của bác sĩ hay chuyên gia dinh dưỡng.</p>';
+
+      body.innerHTML = html;
+    }
+
+    async function showMetrics() {
+      closeMenu();
+      show('metricsView');
+      try { lastProfile = await api('profile'); } catch (e) { return; }
+      renderMetrics(lastProfile);
+    }
+        // ---------- Chức năng 3: Thiết lập mục tiêu ----------
+    let lastGoal = null;
+    let goalType = '';
+    const GOAL_LABEL = { giam: 'Giảm cân', tang: 'Tăng cân và tăng cơ', duytri: 'Duy trì sức khỏe' };
+
+    function pickGoal(t) {
+      goalType = t;
+      document.querySelectorAll('.gopt').forEach(e => e.classList.toggle('sel', e.dataset.type === t));
+      $('gTargetWrap').classList.toggle('hidden', t === 'duytri');
+    }
+
+    async function showGoal() {
+      closeMenu();
+      $('gSaveMsg').textContent = '';
+      show('goalView');
+      try { lastGoal = await api('goal'); } catch (e) { return; }
+      renderGoal(lastGoal, true);
+    }
+
+    function renderGoal(d, fillInputs) {
+      if (fillInputs) {
+        const g = d.goal || {};
+        pickGoal(g.type || '');
+        $('gTarget').value = g.targetWeightKg || '';
+        const isMonth = g.unit === 'thang';
+        $('gUnit').value = isMonth ? 'thang' : 'tuan';
+        $('gValue').value = g.weeks ? (isMonth ? Math.round(g.weeks / 4) : g.weeks) : '';
+      }
+      renderGoalInfo(d);
+      renderPlan(d);
+    }
+
+    function renderGoalInfo(d) {
+      const box = $('gInfo'), p = d.plan;
+      if (!d.hasProfile) {
+        box.textContent = 'Hãy điền hồ sơ (tuổi, giới tính, chiều cao, cân nặng, mức vận động) trước.';
+        return;
+      }
+      if (d.planError) { box.textContent = 'Chưa tính được kế hoạch, xem thông báo ở bên phải.'; return; }
+      if (!p) { box.textContent = 'Chưa có mục tiêu. Chọn một mục tiêu và thời gian để nhận kế hoạch calo.'; return; }
+      let t = '<b>' + GOAL_LABEL[p.type] + '</b>';
+      if (p.type !== 'duytri') t += '<br>' + fmt(p.startWeight, 1) + ' → ' + fmt(p.targetWeight, 1) + ' kg';
+      t += '<br>Mục tiêu: <b>' + fmt(p.calories) + ' kcal/ngày</b>';
+      t += '<br>Tuần ' + Math.min(p.elapsedWeeks, p.totalWeeks) + '/' + p.totalWeeks;
+      box.innerHTML = t;
+    }
+
+    function bar(pct, label) {
+      return '<div class="pbar"><span style="width:' + Math.max(0, Math.min(100, Number(pct))) + '%"></span></div>'
+           + '<p class="note">' + label + '</p>';
+    }
+
+    function renderPlan(d) {
+      const box = $('gPlan');
+      if (!d.hasProfile) {
+        box.innerHTML = '<div class="card"><h3>Cần hồ sơ trước</h3>'
+          + '<p>Hãy điền tuổi, giới tính, chiều cao, cân nặng và mức vận động trong hồ sơ để tính kế hoạch.</p>'
+          + '<button class="primary save" onclick="showProfile()">Điền hồ sơ</button></div>';
+        return;
+      }
+      if (d.planError) { box.innerHTML = '<div class="alert">' + esc(d.planError) + '</div>'; return; }
+      const p = d.plan;
+      if (!p) { box.innerHTML = ''; return; }
+
+      let h = '<div class="card"><h3>Kế hoạch của bạn: ' + GOAL_LABEL[p.type] + '</h3>';
+      if (p.achieved) {
+        h += '<div class="okbox">🎉 Bạn đã đạt cân nặng mục tiêu! Kế hoạch chuyển sang duy trì.</div>';
+      } else if (p.expired) {
+        h += '<div class="alert">Đã hết thời gian bạn đặt ra. Hãy đặt thời gian mới ở phía trên, kế hoạch sẽ tính lại từ cân nặng hiện tại.</div>';
+      }
+
+      // Calo mục tiêu và tốc độ
+      h += '<div class="metric"><span class="big">' + fmt(p.calories) + '</span><span class="unit">kcal/ngày</span></div>'
+         + '<p>Chia 3 bữa chính, mỗi bữa khoảng <b>' + fmt(p.calories / 3) + ' kcal</b>. TDEE của bạn là '
+         + fmt(p.tdee) + ' kcal/ngày.</p>';
+      if (p.dailyChange < 0) {
+        h += '<p>Thâm hụt <b>' + fmt(-p.dailyChange) + ' kcal/ngày</b>, giảm khoảng <b>' + fmt(p.weeklyRate, 2)
+           + ' kg/tuần</b> (mức an toàn tối đa: ' + fmt(p.maxRate, 2) + ' kg/tuần).</p>';
+      } else if (p.dailyChange > 0) {
+        h += '<p>Dư <b>' + fmt(p.dailyChange) + ' kcal/ngày</b>, tăng khoảng <b>' + fmt(p.weeklyRate, 2)
+           + ' kg/tuần</b> (mức khuyến nghị tối đa: ' + fmt(p.maxRate, 2) + ' kg/tuần).</p>';
+      }
+      (p.notes || []).forEach(n => { h += '<div class="alert">' + esc(n) + '</div>'; });
+
+      // Đạm, carb, chất béo
+      h += '<h4>Phân bổ đạm, carb, chất béo</h4>'
+         + '<div class="macrobar">'
+         + '<span style="width:' + p.proteinPct + '%;background:#2e9a5a"></span>'
+         + '<span style="width:' + p.carbPct + '%;background:#f59e0b"></span>'
+         + '<span style="width:' + p.fatPct + '%;background:#60a5fa"></span></div>'
+         + '<div class="macros">'
+         + '<div><i style="background:#2e9a5a"></i>Đạm <b>' + fmt(p.proteinG) + ' g</b> (' + p.proteinPct + '%)</div>'
+         + '<div><i style="background:#f59e0b"></i>Carb <b>' + fmt(p.carbG) + ' g</b> (' + p.carbPct + '%)</div>'
+         + '<div><i style="background:#60a5fa"></i>Chất béo <b>' + fmt(p.fatG) + ' g</b> (' + p.fatPct + '%)</div></div>'
+         + '<p class="note">Đạm tương đương khoảng ' + fmt(p.proteinG / p.currentWeight, 1) + ' g cho mỗi kg cân nặng.</p>';
+
+      // Tiến độ
+      h += '<h4>Tiến độ</h4>';
+      if (p.type !== 'duytri') {
+        h += bar(p.progressPct, 'Cân nặng: ' + fmt(p.startWeight, 1) + ' → ' + fmt(p.targetWeight, 1)
+                 + ' kg (hiện tại ' + fmt(p.currentWeight, 1) + ' kg), đạt ' + fmt(p.progressPct) + '%');
+      }
+      const timePct = Math.min(100, p.elapsedWeeks / p.totalWeeks * 100);
+      h += bar(timePct, 'Thời gian: đã qua ' + Math.min(p.elapsedWeeks, p.totalWeeks) + '/' + p.totalWeeks
+               + ' tuần, còn ' + (p.expired ? 0 : p.remainingWeeks) + ' tuần');
+
+      // Mốc theo thời gian
+      const keep = p.type === 'duytri' || p.achieved;
+      h += '<h4>Mốc theo thời gian</h4><div class="tablewrap"><table class="mt">'
+         + '<tr><th>' + (keep ? 'Mốc kiểm tra' : 'Mốc') + '</th><th>' + (keep ? 'Cân nặng nên giữ' : 'Cân nặng dự kiến') + '</th></tr>'
+         + '<tr class="now"><td>Hôm nay (tuần ' + p.elapsedWeeks + ')</td><td>' + fmt(p.currentWeight, 1) + ' kg</td></tr>';
+      p.milestones.forEach(m => {
+        const label = (p.unit === 'thang' && m.week % 4 === 0) ? 'Tháng ' + (m.week / 4) : 'Tuần ' + m.week;
+        h += '<tr><td>' + label + '</td><td>' + fmt(m.weight, 1) + ' kg</td></tr>';
+      });
+      h += '</table></div>';
+
+      // Điều chỉnh khi cần
+      h += '<h4>Điều chỉnh khi cần</h4>'
+         + '<p>Cập nhật cân nặng hiện tại, kế hoạch sẽ tự tính lại theo thời gian còn lại.</p>'
+         + '<div class="inl"><input id="gWeight" type="number" step="0.1" min="20" max="300" placeholder="Cân nặng hôm nay (kg)">'
+         + '<button class="primary save" onclick="updateWeight()">Cập nhật</button></div>'
+         + '<p class="note">Kế hoạch chỉ mang tính tham khảo (ước tính 1 kg thay đổi cân nặng ≈ 7.700 kcal), '
+         + 'không thay thế tư vấn của bác sĩ hay chuyên gia dinh dưỡng.</p></div>';
+
+      box.innerHTML = h;
+    }
+
+    async function saveGoal() {
+      const m = $('gSaveMsg');
+      if (!goalType) { m.className = 'bad'; m.textContent = 'Hãy chọn một mục tiêu ở phía trên.'; return; }
+      const body = {
+        action: 'set', type: goalType,
+        targetWeightKg: Number($('gTarget').value) || 0,
+        value: Number($('gValue').value) || 0,
+        unit: $('gUnit').value
+      };
+      try {
+        const d = await post('goal', body);
+        if (d.ok) {
+          lastGoal = d; m.className = ''; m.textContent = '✓ Đã lưu mục tiêu';
+          renderGoal(d, false);
+        } else {
+          m.className = 'bad'; m.textContent = d.error || 'Không lưu được.';
+        }
+      } catch (e) { /* đã về màn hình đăng nhập */ }
+    }
+
+    async function clearGoal() {
+      if (!confirm('Xóa mục tiêu hiện tại?')) return;
+      try {
+        const d = await post('goal', { action: 'clear' });
+        lastGoal = d; $('gSaveMsg').textContent = '';
+        renderGoal(d, true);
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    async function updateWeight() {
+      const w = Number($('gWeight').value);
+      if (!w) return;
+      try {
+        const d = await post('goal', { action: 'weight', weightKg: w });
+        if (d.ok) { lastGoal = d; await loadProfile(); renderGoal(d, false); }
+        else alert(d.error || 'Không cập nhật được.');
+      } catch (e) { /* bỏ qua */ }
+    }
+        // ---------- Chức năng 13: Báo cáo và thống kê ----------
+    let repDate = '', repRange = 'week', foodsLoaded = false;
+    const MEALS = { sang: 'Bữa sáng', trua: 'Bữa trưa', toi: 'Bữa tối', phu: 'Ăn phụ' };
+    const C_PRO = '#2e9a5a', C_CARB = '#f59e0b', C_FAT = '#60a5fa';
+
+    function todayStr() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function pc(a, b) { return b > 0 ? Math.min(100, a / b * 100) : 0; }
+    function escAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
+    function logPost(body) { body.date = repDate; return post('log', body); }
+
+    async function showReport() {
+      closeMenu();
+      show('reportView');
+      if (!repDate) repDate = todayStr();
+      $('rDate').value = repDate;
+      $('rAI').innerHTML = '';
+      loadFoods();
+      await loadDay(true);
+      loadRange();
+    }
+
+    function onDateChange() {
+      repDate = $('rDate').value || todayStr();
+      $('rAI').innerHTML = '';
+      loadDay(true);
+      loadRange();
+    }
+
+    async function loadFoods() {
+      if (foodsLoaded) return;
+      try {
+        const d = await api('log?foods=1');
+        $('foodList').innerHTML = (d.foods || []).map(f =>
+          '<option value="' + escAttr(f.name) + '">' + esc(f.serving + ', ' + Math.round(f.kcal) + ' kcal') + '</option>').join('');
+        foodsLoaded = true;
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    async function loadDay(fill) {
+      try {
+        const d = await api('log?date=' + encodeURIComponent(repDate));
+        renderDay(d, fill);
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    // ----- Tổng kết ngày -----
+    function macroRow(name, val, target, color) {
+      return '<div class="mrow"><span>' + name + '</span><div class="pbar"><span style="width:' + pc(val, target)
+           + '%;background:' + color + '"></span></div><b>' + fmt(val) + (target > 0 ? ' / ' + fmt(target) : '') + ' g</b></div>';
+    }
+
+    function renderDay(d, fill) {
+      const t = d.totals, tg = d.targets, day = d.day;
+      if (fill) $('rWeight').value = day.weightKg > 0 ? day.weightKg : '';
+
+      let h = '<div class="metric"><span class="big">' + fmt(t.kcal) + '</span><span class="unit">'
+            + (tg.kcal > 0 ? '/ ' + fmt(tg.kcal) + ' kcal' : 'kcal') + '</span></div>';
+      if (tg.kcal > 0) {
+        h += bar(pc(t.kcal, tg.kcal), 'Đã ăn ' + fmt(t.kcal / tg.kcal * 100) + '% mục tiêu'
+             + (tg.source === 'tdee' ? ' (mục tiêu đang bằng nhu cầu năng lượng TDEE, hãy đặt mục tiêu ở chức năng 3 để chính xác hơn)' : '') + '.');
+      } else {
+        h += '<p class="note">Chưa có mục tiêu calo. Hãy điền đủ hồ sơ để tính.</p>';
+      }
+      h += macroRow('Đạm', t.protein, tg.proteinG, C_PRO)
+         + macroRow('Carb', t.carb, tg.carbG, C_CARB)
+         + macroRow('Chất béo', t.fat, tg.fatG, C_FAT);
+      $('rDay').innerHTML = h;
+
+      renderWater(d);
+      renderMeals(d);
+      renderEval(d);
+      $('rInfo').innerHTML = '<b>' + esc(repDate) + '</b><br>Calo: <b>' + fmt(t.kcal)
+        + (tg.kcal > 0 ? ' / ' + fmt(tg.kcal) : '') + ' kcal</b><br>Nước: <b>' + fmt(day.waterMl || 0) + ' / ' + fmt(tg.waterMl) + ' ml</b>';
+    }
+
+    function renderWater(d) {
+      const w = d.day.waterMl || 0, tg = d.targets.waterMl;
+      $('rWater').innerHTML = '<div class="metric"><span class="big">' + fmt(w) + '</span><span class="unit">/ ' + fmt(tg) + ' ml</span></div>'
+        + bar(pc(w, tg), 'Mục tiêu ước tính khoảng 35 ml cho mỗi kg cân nặng.')
+        + '<div class="wbtns"><button onclick="addWater(250)">+250 ml</button><button onclick="addWater(500)">+500 ml</button>'
+        + '<button onclick="addWater(-250)">−250 ml</button><button onclick="addWater(0, true)">Đặt lại</button></div>';
+    }
+
+    function renderMeals(d) {
+      const es = d.day.entries || [];
+      if (!es.length) { $('rMeals').innerHTML = '<div class="empty">Chưa ghi món nào cho ngày này.</div>'; return; }
+      let h = '';
+      for (const k of ['sang', 'trua', 'toi', 'phu']) {
+        const list = es.filter(e => e.meal === k);
+        if (!list.length) continue;
+        const sum = list.reduce((a, e) => a + e.kcal, 0);
+        h += '<div class="mealhead"><b>' + MEALS[k] + '</b><span>' + fmt(sum) + ' kcal</span></div>';
+        list.forEach(e => {
+          h += '<div class="entry"><span class="en">' + esc(e.name) + (e.servings !== 1 ? ' × ' + fmt(e.servings, 1) : '')
+             + (e.serving ? ' <small>(' + esc(e.serving) + ')</small>' : '') + '</span><span>' + fmt(e.kcal) + ' kcal</span>'
+             + '<button class="del" title="Xóa" onclick="delEntry(\'' + e.id + '\')">✕</button></div>';
+        });
+      }
+      $('rMeals').innerHTML = h;
+    }
+
+    function renderEval(d) {
+      const t = d.totals, tg = d.targets, w = d.day.waterMl || 0, box = $('rEval');
+      if (!(d.day.entries || []).length) {
+        box.innerHTML = '<p>Chưa có dữ liệu bữa ăn, hãy thêm món để nhận đánh giá.</p>';
+        return;
+      }
+      const items = [], hasT = tg.kcal > 0;
+      let score = 0, weight = 0;
+      if (hasT) {
+        const r = t.kcal / tg.kcal;
+        score += Math.max(0, 100 - Math.abs(r - 1) * 200) * 0.5; weight += 0.5;
+        if (r >= 0.9 && r <= 1.1) items.push(['✅', 'Calo đạt mục tiêu (' + fmt(r * 100) + '%).']);
+        else if (r < 0.9) items.push(['⚠️', 'Ăn thấp hơn mục tiêu khoảng ' + fmt(tg.kcal - t.kcal) + ' kcal.']);
+        else items.push(['⚠️', 'Ăn vượt mục tiêu khoảng ' + fmt(t.kcal - tg.kcal) + ' kcal.']);
+
+        score += Math.min(1, t.protein / tg.proteinG) * 100 * 0.25; weight += 0.25;
+        items.push(t.protein >= tg.proteinG * 0.9
+          ? ['✅', 'Đủ đạm (' + fmt(t.protein) + ' g).']
+          : ['⚠️', 'Đạm còn thấp: ' + fmt(t.protein) + '/' + fmt(tg.proteinG) + ' g.']);
+      } else {
+        items.push(['⚠️', 'Chưa có mục tiêu calo, hãy điền hồ sơ để được đánh giá đầy đủ.']);
+      }
+      score += Math.min(1, w / tg.waterMl) * 100 * 0.25; weight += 0.25;
+      items.push(w >= tg.waterMl ? ['✅', 'Uống đủ nước.'] : ['⚠️', 'Uống thiếu khoảng ' + fmt(tg.waterMl - w) + ' ml nước.']);
+      if (t.kcal < 1200) {
+        items.push(['⚠️', 'Tổng calo ghi nhận dưới 1.200 kcal. Nếu bạn đã ghi đủ các bữa thì hãy ăn đủ năng lượng; ăn quá ít có hại cho sức khỏe.']);
+      }
+
+      let h = '';
+      if (hasT) {
+        const total = Math.round(score / weight);
+        const label = total >= 85 ? 'Rất tốt' : total >= 70 ? 'Tốt' : total >= 50 ? 'Trung bình' : 'Cần cải thiện';
+        const col = total >= 85 ? '#16a34a' : total >= 70 ? '#65a30d' : total >= 50 ? '#d97706' : '#dc2626';
+        h += '<div class="metric"><span class="big">' + total + '</span><span class="unit">/ 100 điểm</span>'
+           + '<span class="badge" style="background:' + col + '">' + label + '</span></div>';
+      }
+      items.forEach(it => { h += '<p>' + it[0] + ' ' + it[1] + '</p>'; });
+      box.innerHTML = h;
+    }
+
+    async function addEntry() {
+      const name = $('eName').value.trim(), m = $('rAddMsg');
+      if (!name) { m.className = 'note bad'; m.textContent = 'Hãy nhập tên món.'; return; }
+      try {
+        const d = await logPost({
+          action: 'add', meal: $('eMeal').value, name: name,
+          servings: Number($('eServ').value) || 1, kcal: Number($('eKcal').value) || 0
+        });
+        if (d.ok) {
+          $('eName').value = ''; $('eKcal').value = ''; $('eServ').value = '1';
+          m.className = 'note'; m.textContent = '';
+          renderDay(d, false);
+          loadRange();
+        } else {
+          m.className = 'note bad'; m.textContent = d.error || 'Không thêm được.';
+        }
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    async function delEntry(id) {
+      try {
+        const d = await logPost({ action: 'delete', id: id });
+        if (d.ok) { renderDay(d, false); loadRange(); }
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    async function addWater(delta, reset) {
+      try {
+        const d = await logPost({ action: 'water', deltaMl: delta, reset: !!reset });
+        if (d.ok) { renderDay(d, false); loadRange(); }
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    async function saveDayWeight() {
+      const w = Number($('rWeight').value) || 0;
+      try {
+        const d = await logPost({ action: 'weight', weightKg: w });
+        if (d.ok) { renderDay(d, false); loadRange(); loadProfile(); }
+        else alert(d.error || 'Không lưu được.');
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    // ----- Biểu đồ tiến độ (vẽ bằng SVG, không cần thư viện) -----
+    const CH = { W: 640, H: 210, L: 44, R: 10, T: 12, B: 26 };
+
+    function svg(g) { return '<svg viewBox="0 0 ' + CH.W + ' ' + CH.H + '" class="chart">' + g + '</svg>'; }
+
+    function axes(min, max, n, ser) {
+      let g = '';
+      const digits = (max - min) < 10 ? 1 : 0;
+      for (let i = 0; i <= 4; i++) {
+        const y = CH.T + (CH.H - CH.T - CH.B) * (1 - i / 4);
+        g += '<line x1="' + CH.L + '" x2="' + (CH.W - CH.R) + '" y1="' + y + '" y2="' + y + '" stroke="#eef0f2"/>'
+           + '<text x="' + (CH.L - 6) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="#6b7280">'
+           + fmt(min + (max - min) * i / 4, digits) + '</text>';
+      }
+      const bw = (CH.W - CH.L - CH.R) / n, every = Math.ceil(n / 7);
+      ser.forEach((s, i) => {
+        if (i % every === 0 || i === n - 1) {
+          g += '<text x="' + (CH.L + i * bw + bw / 2) + '" y="' + (CH.H - 8) + '" text-anchor="middle" font-size="10" fill="#6b7280">'
+             + s.date.slice(8) + '/' + s.date.slice(5, 7) + '</text>';
+        }
+      });
+      return g;
+    }
+
+    function chartKcal(ser, target) {
+      const n = ser.length, ph = CH.H - CH.T - CH.B, bw = (CH.W - CH.L - CH.R) / n;
+      const max = Math.max(target || 0, ...ser.map(s => s.kcal), 500) * 1.1;
+      let g = axes(0, max, n, ser);
+      ser.forEach((s, i) => {
+        if (!s.kcal) return;
+        const h = ph * s.kcal / max;
+        g += '<rect x="' + (CH.L + i * bw + bw * 0.15) + '" y="' + (CH.H - CH.B - h) + '" width="' + (bw * 0.7)
+           + '" height="' + h + '" rx="2" fill="' + C_PRO + '"/>';
+      });
+      if (target > 0) {
+        const y = CH.H - CH.B - ph * target / max;
+        g += '<line x1="' + CH.L + '" x2="' + (CH.W - CH.R) + '" y1="' + y + '" y2="' + y + '" stroke="#dc2626" stroke-dasharray="5 4"/>';
+      }
+      return svg(g) + (target > 0 ? '<p class="note">Đường nét đứt: mục tiêu ' + fmt(target) + ' kcal/ngày.</p>' : '');
+    }
+
+    function chartMacro(ser) {
+      const n = ser.length, ph = CH.H - CH.T - CH.B, bw = (CH.W - CH.L - CH.R) / n;
+      const max = Math.max(...ser.map(s => s.protein * 4 + s.carb * 4 + s.fat * 9), 500) * 1.1;
+      let g = axes(0, max, n, ser);
+      ser.forEach((s, i) => {
+        let y = CH.H - CH.B;
+        [[s.protein * 4, C_PRO], [s.carb * 4, C_CARB], [s.fat * 9, C_FAT]].forEach(p => {
+          const h = ph * p[0] / max;
+          if (h <= 0) return;
+          y -= h;
+          g += '<rect x="' + (CH.L + i * bw + bw * 0.15) + '" y="' + y + '" width="' + (bw * 0.7) + '" height="' + h + '" fill="' + p[1] + '"/>';
+        });
+      });
+      return svg(g) + '<div class="macros"><div><i style="background:' + C_PRO + '"></i>Đạm</div>'
+        + '<div><i style="background:' + C_CARB + '"></i>Carb</div><div><i style="background:' + C_FAT + '"></i>Chất béo</div>'
+        + '<div class="note">(cột tính theo kcal)</div></div>';
+    }
+
+    function chartWeight(ser) {
+      const n = ser.length, pts = [];
+      ser.forEach((s, i) => { if (s.weightKg > 0) pts.push({ i: i, w: s.weightKg }); });
+      if (!pts.length) return '<div class="empty">Chưa có dữ liệu cân nặng. Hãy nhập cân nặng ở phần Tổng kết ngày.</div>';
+      const ws = pts.map(p => p.w);
+      const lo = Math.floor(Math.min(...ws) - 1), hi = Math.ceil(Math.max(...ws) + 1);
+      const bw = (CH.W - CH.L - CH.R) / n, ph = CH.H - CH.T - CH.B;
+      const X = i => CH.L + i * bw + bw / 2, Y = w => CH.H - CH.B - ph * (w - lo) / (hi - lo);
+      let g = axes(lo, hi, n, ser);
+      if (pts.length > 1) {
+        g += '<polyline fill="none" stroke="' + C_PRO + '" stroke-width="2" points="' + pts.map(p => X(p.i) + ',' + Y(p.w)).join(' ') + '"/>';
+      }
+      pts.forEach(p => { g += '<circle cx="' + X(p.i) + '" cy="' + Y(p.w) + '" r="3.5" fill="' + C_PRO + '"/>'; });
+      const last = pts[pts.length - 1];
+      g += '<text x="' + X(last.i) + '" y="' + (Y(last.w) - 8) + '" text-anchor="middle" font-size="11" fill="#14391f">' + fmt(last.w, 1) + ' kg</text>';
+      return svg(g);
+    }
+
+    function stat(label, value) { return '<div class="stat"><span>' + label + '</span><b>' + value + '</b></div>'; }
+
+    function setRange(r) {
+      repRange = r;
+      $('rgWeek').classList.toggle('active', r === 'week');
+      $('rgMonth').classList.toggle('active', r === 'month');
+      $('aiBtn').textContent = r === 'week' ? 'Phân tích tuần này' : 'Phân tích tháng này';
+      $('rAI').innerHTML = '';
+      loadRange();
+    }
+
+    async function loadRange() {
+      try {
+        const d = await api('report?range=' + repRange + '&date=' + encodeURIComponent(repDate));
+        renderRange(d);
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    function renderRange(d) {
+      const s = d.summary, tg = d.targets, ser = d.series;
+      let wtxt = '-';
+      if (s.weightFirst > 0 && s.weightLast > 0 && s.weightFirst !== s.weightLast) {
+        wtxt = fmt(s.weightFirst, 1) + ' → ' + fmt(s.weightLast, 1) + ' kg';
+      } else if (s.weightLast > 0) {
+        wtxt = fmt(s.weightLast, 1) + ' kg';
+      }
+      let h = '<div class="stats">'
+        + stat('Ngày có ghi bữa ăn', s.daysLogged + '/' + ser.length)
+        + stat('Calo trung bình', s.daysLogged ? fmt(s.avgKcal) + ' kcal' : '-')
+        + stat('Ngày calo đạt mục tiêu', tg.kcal > 0 ? s.daysOnTarget + '/' + s.daysLogged : '-')
+        + stat('Nước trung bình', s.waterDays ? fmt(s.avgWater) + ' ml' : '-')
+        + stat('Cân nặng', wtxt) + '</div>';
+      h += '<h4>Calo mỗi ngày</h4>' + chartKcal(ser, tg.kcal)
+         + '<h4>Phân bổ macro mỗi ngày</h4>' + chartMacro(ser)
+         + '<h4>Cân nặng</h4>' + chartWeight(ser);
+      $('rCharts').innerHTML = h;
+    }
+
+    // ----- Nhận xét từ AI -----
+    async function askAI() {
+      const btn = $('aiBtn'), box = $('rAI');
+      btn.disabled = true;
+      box.innerHTML = '<p class="note">Đang phân tích số liệu...</p>';
+      try {
+        const d = await post('report', { action: 'ai', range: repRange, date: repDate });
+        box.innerHTML = d.ok ? '<div class="aibox">' + md(d.reply) + '</div>'
+                             : '<div class="alert">' + esc(d.error || 'Không phân tích được.') + '</div>';
+      } catch (e) { box.innerHTML = ''; }
+      btn.disabled = false;
+    }
+    // ---------- Chức năng 8: Nhận diện món ăn qua ảnh ----------
+    const VISION = {};
+    const VISION_META = {};
+    let visionSeq = 0;
+    let FOOD_DB = null;   // tên món (chữ thường) -> số liệu trong mon_an.csv
+
+    function vid(id, i, f) { return 'v' + id + '_' + i + '_' + f; }
+    function vAttr(s) { return esc(s).replace(/"/g, '&quot;'); }
+    function vToday() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function guessMeal() {
+      const h = new Date().getHours();
+      return h < 10 ? 'sang' : h < 14 ? 'trua' : h < 17 ? 'phu' : 'toi';
+    }
+
+    // Tải danh sách món (kèm calo, macro) để đổi món nhanh
+    async function ensureFoods() {
+      if (FOOD_DB) return;
+      try {
+        const d = await api('log?foods=1');
+        FOOD_DB = {};
+        let opts = '';
+        (d.foods || []).forEach(f => {
+          FOOD_DB[f.name.toLowerCase()] = f;
+          opts += '<option value="' + vAttr(f.name) + '">';
+        });
+        let dl = document.getElementById('vFoodList');
+        if (!dl) { dl = document.createElement('datalist'); dl.id = 'vFoodList'; document.body.appendChild(dl); }
+        dl.innerHTML = opts;
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    // Thu nhỏ ảnh: bản lớn (1024 px) để phân tích, bản nhỏ (360 px) để lưu vào lịch sử
+    function shrinkImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          const make = (max, quality) => {
+            const k = Math.min(1, max / Math.max(img.width, img.height));
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * k);
+            c.height = Math.round(img.height * k);
+            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+            return c.toDataURL('image/jpeg', quality);
+          };
+          const out = { big: make(1024, 0.85), thumb: make(360, 0.7) };
+          URL.revokeObjectURL(url);
+          resolve(out);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+        img.src = url;
+      });
+    }
+
+    async function onPickImage(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file || btn.disabled) return;
+      if (!file.type.startsWith('image/')) {
+        add('bot', '<p>Bạn hãy chọn một tệp ảnh nhé.</p>');
+        return;
+      }
+      let pics;
+      try {
+        pics = await shrinkImage(file);
+      } catch (e) {
+        add('bot', '<p>Không đọc được ảnh này. Bạn thử ảnh JPG hoặc PNG nhé.</p>');
+        return;
+      }
+
+      // Chữ đang gõ trong ô chat được dùng làm gợi ý tên món (ví dụ "phở gà")
+      const hint = msg.value.trim();
+      msg.value = '';
+      ensureFoods();
+
+      add('user', (hint ? '<p>' + esc(hint) + '</p>' : '') + '<img class="photo" src="' + pics.thumb + '" alt="Ảnh món ăn">');
+      btn.disabled = true;
+      $('camBtn').disabled = true;
+      const bubble = add('bot', '<span class="typing"><span></span><span></span><span></span></span>');
+      try {
+        const d = await post('vision', { cid: cid, image: pics.big, thumb: pics.thumb, hint: hint });
+        if (d.ok) renderVision(bubble, d);
+        else bubble.innerHTML = '<p>' + esc(d.error || 'Không phân tích được ảnh.') + '</p>';
+      } catch (e) {
+        bubble.innerHTML = '<p>Xin lỗi, không kết nối được tới máy chủ. Bạn thử lại nhé.</p>';
+      }
+      btn.disabled = false;
+      $('camBtn').disabled = false;
+      log.scrollTop = log.scrollHeight;
+      loadList();
+    }
+
+    // Dựng lại một tin nhắn khi mở lại cuộc trò chuyện (có ảnh thu nhỏ và bảng món)
+    function renderHistoryMsg(m) {
+      if (m.role === 'user') {
+        if (m.extra && m.extra.startsWith('data:image/jpeg;base64,') && !/["'<>\s]/.test(m.extra)) {
+          const text = m.text.replace(/^📷\s*/, '');
+          add('user', (text && text !== 'Ảnh món ăn' ? '<p>' + esc(text) + '</p>' : '')
+                    + '<img class="photo" src="' + m.extra + '" alt="Ảnh món ăn">');
+        } else {
+          add('user', '<p>' + esc(m.text) + '</p>');
+        }
+        return;
+      }
+      const b = add('bot', md(m.text));
+      if (m.extra) {
+        try { renderVisionHistory(b, JSON.parse(m.extra), m.text); } catch (e) { /* bỏ qua */ }
+      }
+    }
+
+    function renderVisionHistory(bubble, extra, text) {
+      if (!extra || !extra.result || !extra.result.isFood) return;
+      if (extra.saved) {
+        bubble.innerHTML = md(text);   // đã ghi nhật ký: chỉ hiện bản tóm tắt đã xác nhận
+        return;
+      }
+      renderVision(bubble, Object.assign({}, extra.result, { vid: extra.vid, reply: text, ok: true }));
+    }
+
+    function vnum(id, i, f, label, v) {
+      return '<label>' + label + '<input type="number" min="0" step="0.1" id="' + vid(id, i, f)
+           + '" value="' + Number(v || 0) + '" oninput="updateVTotal(' + id + ')"></label>';
+    }
+
+    function renderVision(bubble, d) {
+      if (!d.isFood || !d.items.length) { bubble.innerHTML = md(d.reply); return; }
+      const id = ++visionSeq;
+      VISION[id] = d.items;
+      VISION_META[id] = { vid: d.vid || '', cid: cid };
+      bubble.classList.add('wide');
+      ensureFoods();
+
+      let h = '<p>' + esc(d.summary || 'Mình nhận diện được các món sau.')
+            + ' Nếu chưa đúng, bạn đổi món hoặc sửa số liệu trước khi ghi nhật ký:</p>';
+      d.items.forEach((it, i) => {
+        h += '<div class="vitem"><div class="vtop">'
+           + '<input type="checkbox" id="' + vid(id, i, 'x') + '" checked onchange="updateVTotal(' + id + ')">'
+           + '<input class="vname" id="' + vid(id, i, 'n') + '" value="' + vAttr(it.name) + '">'
+           + '<span class="vportion" id="vp' + id + '_' + i + '">' + esc(it.portion || '') + '</span></div>';
+
+        if (it.alternatives && it.alternatives.length) {
+          h += '<div class="valt">Có thể là: ';
+          it.alternatives.forEach((a, j) => {
+            h += '<button onclick="pickAlt(' + id + ',' + i + ',' + j + ')">' + esc(a) + '</button>';
+          });
+          h += '</div>';
+        }
+        h += '<div class="vchg">Đổi món: <input list="vFoodList" placeholder="Gõ tên món, ví dụ: Phở gà" '
+           + 'onchange="pickDbFood(' + id + ',' + i + ',this.value)"></div>'
+           + '<div class="vmeta" id="vcm' + id + '_' + i + '"></div>';
+
+        h += '<div class="vnums">'
+           + vnum(id, i, 'k', 'Calo (kcal)', it.kcal) + vnum(id, i, 'p', 'Đạm (g)', it.protein)
+           + vnum(id, i, 'c', 'Carb (g)', it.carb) + vnum(id, i, 'f', 'Béo (g)', it.fat) + '</div>';
+
+        if (it.ingredients && it.ingredients.length) {
+          h += '<div class="vmeta">Thành phần: ' + it.ingredients.map(x => esc(x)).join(', ') + '</div>';
+        }
+        if (it.allergen) {
+          h += '<div class="vwarn">⚠️ Món này có thể chứa "' + esc(it.allergen) + '" mà bạn đã khai dị ứng.</div>';
+        }
+        if (it.db) {
+          h += '<div class="vdb">Trong dữ liệu: ' + esc(it.db.name) + ' (' + esc(it.db.serving) + ') ' + fmt(it.db.kcal)
+             + ' kcal. <button onclick="useDb(' + id + ',' + i + ')">Dùng số liệu này</button></div>';
+        }
+        if (it.confidence > 0 && it.confidence < 0.6) {
+          h += '<div class="vmeta">Độ chắc chắn thấp, bạn hãy kiểm tra lại món này.</div>';
+        }
+        h += '</div>';
+      });
+      if (d.notes) h += '<p class="note">' + esc(d.notes) + '</p>';
+      h += '<div class="vfoot"><span class="vtotal" id="vt' + id + '"></span>'
+         + '<select id="vm' + id + '"><option value="sang">Bữa sáng</option><option value="trua">Bữa trưa</option>'
+         + '<option value="toi">Bữa tối</option><option value="phu">Ăn phụ</option></select>'
+         + '<button class="vsave" id="vb' + id + '" onclick="saveVision(' + id + ')">Ghi vào nhật ký</button></div>'
+         + '<p class="note" id="vs' + id + '">Ước tính từ ảnh nên có thể lệch, hãy sửa lại nếu cần.</p>';
+      bubble.innerHTML = h;
+      $('vm' + id).value = guessMeal();
+      updateVTotal(id);
+    }
+
+    function updateVTotal(id) {
+      let t = 0, n = 0;
+      (VISION[id] || []).forEach((it, i) => {
+        if ($(vid(id, i, 'x')).checked) { t += Number($(vid(id, i, 'k')).value) || 0; n++; }
+      });
+      $('vt' + id).innerHTML = 'Tổng: <b>' + fmt(t) + ' kcal</b> (' + n + ' món)';
+    }
+
+    // Điền tên, phần ăn và số liệu từ một món trong mon_an.csv
+    function applyFood(id, i, f) {
+      VISION[id][i].portion = f.serving || '';
+      $(vid(id, i, 'n')).value = f.name;
+      $(vid(id, i, 'k')).value = Number(f.kcal) || 0;
+      $(vid(id, i, 'p')).value = Number(f.protein) || 0;
+      $(vid(id, i, 'c')).value = Number(f.carb) || 0;
+      $(vid(id, i, 'f')).value = Number(f.fat) || 0;
+      $('vp' + id + '_' + i).textContent = f.serving || '';
+      updateVTotal(id);
+    }
+
+    // Gõ tên món khác trong ô "Đổi món"
+    function pickDbFood(id, i, val) {
+      const note = $('vcm' + id + '_' + i);
+      const f = FOOD_DB && FOOD_DB[val.trim().toLowerCase()];
+      if (!f) {
+        note.textContent = 'Không có "' + val + '" trong dữ liệu, bạn tự nhập số liệu nhé.';
+        return;
+      }
+      note.textContent = '';
+      applyFood(id, i, f);
+    }
+
+    // Bấm vào một phương án "Có thể là: ..."
+    function pickAlt(id, i, j) {
+      const name = VISION[id][i].alternatives[j];
+      const note = $('vcm' + id + '_' + i);
+      const f = FOOD_DB && FOOD_DB[name.toLowerCase()];
+      if (f) {
+        note.textContent = '';
+        applyFood(id, i, f);
+      } else {
+        $(vid(id, i, 'n')).value = name;
+        note.textContent = '"' + name + '" chưa có trong dữ liệu, bạn kiểm tra và sửa số liệu nhé.';
+      }
+    }
+
+    function useDb(id, i) {
+      applyFood(id, i, VISION[id][i].db);
+    }
+
+    async function saveVision(id) {
+      const items = VISION[id], meta = VISION_META[id];
+      const meal = $('vm' + id).value, msgEl = $('vs' + id), saveBtn = $('vb' + id);
+      saveBtn.disabled = true;
+      const chosen = [];
+      let total = 0;
+      for (let i = 0; i < items.length; i++) {
+        if (!$(vid(id, i, 'x')).checked) continue;
+        const kcal = Number($(vid(id, i, 'k')).value) || 0;
+        if (kcal <= 0) continue;
+        const name = $(vid(id, i, 'n')).value.trim() || items[i].name;
+        const protein = Number($(vid(id, i, 'p')).value) || 0;
+        const carb = Number($(vid(id, i, 'c')).value) || 0;
+        const fat = Number($(vid(id, i, 'f')).value) || 0;
+        try {
+          const d = await post('log', {
+            action: 'add', date: vToday(), meal: meal, name: name, servings: 1, manual: true,
+            serving: items[i].portion || '', kcal: kcal, protein: protein, carb: carb, fat: fat
+          });
+          if (!d.ok) { msgEl.textContent = d.error || 'Không ghi được.'; saveBtn.disabled = false; return; }
+        } catch (e) { saveBtn.disabled = false; return; }
+        chosen.push({ name: name, portion: items[i].portion || '', kcal: kcal, protein: protein, carb: carb, fat: fat });
+        total += kcal;
+      }
+      if (!chosen.length) {
+        msgEl.textContent = 'Chưa có món nào hợp lệ để ghi (cần tick chọn món và calo lớn hơn 0).';
+        saveBtn.disabled = false;
+        return;
+      }
+      // Lưu lại món đã xác nhận vào lịch sử trò chuyện (để tải lại vẫn thấy, và bot nhớ đúng món)
+      try {
+        await post('vision', { action: 'saved', cid: meta.cid, vid: meta.vid, meal: meal, items: chosen });
+      } catch (e) { /* không ảnh hưởng nhật ký đã ghi */ }
+      msgEl.textContent = '✓ Đã ghi ' + chosen.length + ' món (' + fmt(total) + ' kcal) vào nhật ký hôm nay. Xem ở mục 📈 Báo cáo.';
+    }
+    function toggleMenu() { $('sidebar').classList.toggle('open'); $('backdrop').classList.toggle('show'); }
+    function closeMenu() { $('sidebar').classList.remove('open'); $('backdrop').classList.remove('show'); }
+
+    // ---------- Gọi API (tự về màn hình đăng nhập nếu hết phiên) ----------
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      if (res.status === 401) { showAuth(); throw new Error('login'); }
+      return res.json();
+    }
+    function post(url, body) {
+      return api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    }
+
+    // ---------- Đăng nhập / đăng ký ----------
+    let mode = 'login';
+    function setTab(m) {
+      mode = m;
+      $('tabLogin').classList.toggle('active', m === 'login');
+      $('tabReg').classList.toggle('active', m === 'register');
+      $('aPass2').classList.toggle('hidden', m !== 'register');
+      $('aBtn').textContent = m === 'login' ? 'Đăng nhập' : 'Tạo tài khoản';
+      $('aPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+      $('aErr').textContent = '';
+    }
+    ['aUser', 'aPass', 'aPass2'].forEach(id =>
+      $(id).addEventListener('keydown', e => { if (e.key === 'Enter') submitAuth(); }));
+
+    async function submitAuth() {
+      const u = $('aUser').value.trim(), p = $('aPass').value;
+      if (!u || !p) { $('aErr').textContent = 'Bạn nhập đủ tên đăng nhập và mật khẩu nhé.'; return; }
+      if (mode === 'register' && p !== $('aPass2').value) { $('aErr').textContent = 'Hai mật khẩu chưa khớp.'; return; }
+      $('aBtn').disabled = true;
+      $('aErr').textContent = '';
+      try {
+        const res = await fetch('auth', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: mode, username: u, password: p })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          const firstTime = mode === 'register';
+          $('aPass').value = ''; $('aPass2').value = '';
+          await enter(data.username, firstTime);
+        } else {
+          $('aErr').textContent = data.error || 'Có lỗi xảy ra.';
+        }
+      } catch (e) {
+        $('aErr').textContent = 'Không kết nối được tới máy chủ.';
+      }
+      $('aBtn').disabled = false;
+    }
+
+    async function logout() {
+      try { await fetch('auth', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                  body: JSON.stringify({ action: 'logout' }) }); } catch (e) {}
+      me = null; log.innerHTML = ''; convList.innerHTML = '';
+      showAuth();
+    }
+
+    async function enter(username, firstTime) {
+      me = username;
+      $('uname').textContent = '👤 ' + username;
+      setCid(localStorage.getItem('nutri_cid_' + username) || genId());
+      log.innerHTML = ''; convList.innerHTML = '';
+      await loadProfile();
+      if (firstTime) showProfile(); else showChat();
+      loadConversation();
+      loadList();
+    }
+
+    // ---------- Hồ sơ người dùng ----------
+    function isFilled(p) { return p.age > 0 && p.heightCm > 0 && p.weightKg > 0 && p.gender && p.activity; }
+
+    function renderSummary(d) {
+      const box = $('pfSummary');
+      if (d.bmi > 0 && d.tdee > 0) {
+        box.innerHTML = 'BMI: <b>' + Number(d.bmi) + '</b> (' + d.bmiCategory + ')<br>'
+                      + 'Nhu cầu năng lượng: <b>≈ ' + Number(d.tdee) + ' kcal/ngày</b>';
+      } else if (d.bmi > 0) {
+        box.innerHTML = 'BMI: <b>' + Number(d.bmi) + '</b> (' + d.bmiCategory + ')<br>'
+                      + 'Chọn thêm mức độ vận động để xem nhu cầu năng lượng mỗi ngày.';
+      } else {
+        box.textContent = 'Điền thông tin cơ bản và mức độ vận động để xem BMI và nhu cầu năng lượng mỗi ngày.';
+      }
+    }
+
+    function fillForm(p) {
+      $('pAge').value = p.age || '';
+      $('pGender').value = p.gender || '';
+      $('pHeight').value = p.heightCm || '';
+      $('pWeight').value = p.weightKg || '';
+      document.querySelectorAll('input[name=act]').forEach(r => r.checked = (r.value === p.activity));
+      $('pLikes').value = p.likes || '';
+      $('pDislikes').value = p.dislikes || '';
+      $('pBudget').value = p.budget || '';
+      $('pConditions').value = p.conditions || '';
+      $('pAllergies').value = p.allergies || '';
+      $('pDiet').value = p.diet || '';
+    }
+
+    async function loadProfile() {
+      try {
+        const d = await api('profile');
+        lastProfile = d; fillForm(d.profile); renderSummary(d);
+        $('pfBanner').classList.toggle('hidden', isFilled(d.profile));
+      } catch (e) { /* bỏ qua */ }
+    }
+
+    async function saveProfile() {
+      const act = document.querySelector('input[name=act]:checked');
+      const body = {
+        age: Number($('pAge').value) || 0, gender: $('pGender').value,
+        heightCm: Number($('pHeight').value) || 0, weightKg: Number($('pWeight').value) || 0,
+        activity: act ? act.value : '',
+        likes: $('pLikes').value, dislikes: $('pDislikes').value, budget: $('pBudget').value,
+        conditions: $('pConditions').value, allergies: $('pAllergies').value, diet: $('pDiet').value
+      };
+      const pm = $('pfMsg');
+      try {
+        const d = await post('profile', body);
+        if (d.ok) {
+          renderSummary(d);
+          $('pfBanner').classList.toggle('hidden', isFilled(d.profile));
+          lastProfile = d; pm.className = ''; pm.textContent = '✓ Đã lưu hồ sơ';
+        } else {
+          pm.className = 'bad'; pm.textContent = d.error || 'Không lưu được.';
+        }
+      } catch (e) { /* đã về màn hình đăng nhập */ }
+    }
+
+    // ---------- Mã cuộc trò chuyện ----------
+    function genId() {
+      return (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+           : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    }
+    function setCid(id) { cid = id; localStorage.setItem('nutri_cid_' + me, id); }
+
+    // ---------- Hiển thị tin nhắn ----------
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function inline(s) {
+      return s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>');
+    }
+    function md(text) {
+      const lines = esc(text).split(/\r?\n/);
+      let html = '', inList = false;
+      for (const raw of lines) {
+        const line = raw.trim();
+        const li = line.match(/^[*\-•]\s+(.*)/);
+        if (li) {
+          if (!inList) { html += '<ul>'; inList = true; }
+          html += '<li>' + inline(li[1]) + '</li>';
+          continue;
+        }
+        if (inList) { html += '</ul>'; inList = false; }
+        if (!line) continue;
+        const h = line.match(/^#{1,6}\s+(.*)/);
+        html += h ? '<p><strong>' + inline(h[1]) + '</strong></p>' : '<p>' + inline(line) + '</p>';
+      }
+      if (inList) html += '</ul>';
+      return html;
+    }
+    function add(cls, html) {
+      const row = document.createElement('div');
+      row.className = 'msg ' + cls;
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.innerHTML = html;
+      row.appendChild(b);
+      log.appendChild(row);
+      log.scrollTop = log.scrollHeight;
+      return b;
+    }
+
+    function showGreeting() {
+      log.innerHTML = '';
+      const hello = add('bot', '<p>Xin chào ' + esc(me || '') +
+        '! 👋 Mình là trợ lý dinh dưỡng. Bạn kể bữa ăn của mình, mình sẽ tính calo và gợi ý món phù hợp nhé.</p>');
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+      ['Hôm nay mình ăn phở bò, tính calo giúp mình', 'Gợi ý món ăn tối phù hợp với mình'].forEach(t => {
+        const c = document.createElement('button');
+        c.className = 'chip'; c.textContent = t;
+        c.onclick = () => { msg.value = t; send(); };
+        chips.appendChild(c);
+      });
+      hello.appendChild(chips);
+    }
+
+     async function loadConversation() {
+      log.innerHTML = '';
+      try {
+        const data = await api('chat?cid=' + encodeURIComponent(cid));
+        if (data.messages && data.messages.length) {
+          for (const m of data.messages) renderHistoryMsg(m);
+          return;
+        }
+      } catch (e) { return; }
+      showGreeting();
+    }
+
+    // ---------- Thanh lịch sử bên trái ----------
+    async function loadList() {
+      try {
+        const data = await api('chat');
+        renderList(data.conversations || []);
+      } catch (e) { /* bỏ qua */ }
+    }
+    function renderList(items) {
+      convList.innerHTML = '';
+      if (!items.length) { convList.innerHTML = '<div class="empty">Chưa có cuộc trò chuyện nào</div>'; return; }
+      for (const c of items) {
+        const row = document.createElement('div');
+        row.className = 'conv' + (c.id === cid ? ' active' : '');
+        const t = document.createElement('span');
+        t.className = 't'; t.textContent = c.title; t.title = c.title;
+        const d = document.createElement('button');
+        d.className = 'del'; d.textContent = '✕'; d.title = 'Xóa cuộc trò chuyện';
+        d.onclick = e => { e.stopPropagation(); removeConv(c.id); };
+        row.onclick = () => openConv(c.id);
+        row.append(t, d);
+        convList.appendChild(row);
+      }
+    }
+    function openConv(id) {
+      closeMenu();
+      if (id === cid) return;
+      setCid(id); loadConversation(); loadList();
+    }
+    function newChat() {
+      closeMenu(); setCid(genId()); showGreeting(); loadList(); msg.focus();
+    }
+    async function removeConv(id) {
+      if (!confirm('Xóa cuộc trò chuyện này?')) return;
+      try { await post('chat', { cid: id, delete: true }); } catch (e) { return; }
+      if (id === cid) newChat(); else loadList();
+    }
+
+    // ---------- Gửi tin nhắn ----------
+    msg.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+    async function send() {
+      const text = msg.value.trim();
+      if (!text || btn.disabled) return;
+      add('user', '<p>' + esc(text) + '</p>');
+      msg.value = '';
+      btn.disabled = true;
+      const bubble = add('bot', '<span class="typing"><span></span><span></span><span></span></span>');
+      try {
+        const data = await post('chat', { cid: cid, message: text });
+        bubble.innerHTML = md(data.reply);
+      } catch (e) {
+        bubble.innerHTML = '<p>Xin lỗi, không kết nối được tới máy chủ. Bạn thử lại nhé.</p>';
+      }
+      btn.disabled = false;
+      log.scrollTop = log.scrollHeight;
+      msg.focus();
+      loadList();
+    }
+
+    // ---------- Khởi động ----------
+    (async function init() {
+      try {
+        const res = await fetch('auth');
+        const d = await res.json();
+        if (d.loggedIn) await enter(d.username, false); else showAuth();
+      } catch (e) { showAuth(); }
+    })();
+  </script>
+</body>
+</html>
